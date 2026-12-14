@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Renovation">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Renovation Tracker</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --text:#16221f; --muted:#667873; --line:#e3e9e7;
+  --brand:#0f766e; --brand-d:#0b5a54; --brand-l:#d9f1ee;
+  --warn:#b45309; --warn-l:#fef3c7; --ok:#15803d; --ok-l:#dcfce7; --bad:#b91c1c;
+  --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0e1514; --card:#172220; --text:#e8f0ee; --muted:#93a8a3; --line:#263532;
+    --brand:#2dd4bf; --brand-d:#14b8a6; --brand-l:#12332f; --warn:#fbbf24; --warn-l:#3a2d0b;
+    --ok:#4ade80; --ok-l:#10301c; --bad:#f87171; --shadow:none; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55}
+#app{max-width:640px;margin:0 auto;padding:0 14px calc(110px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:1.2rem;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{border:0;background:var(--card);box-shadow:var(--shadow);width:42px;height:42px;border-radius:50%;font-size:1.15rem;flex:none}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px}
+.stat .l{color:var(--muted);font-size:.78rem}
+.stat .v{font-size:1.35rem;font-weight:700;margin-top:2px}
+.stat.warn .v{color:var(--warn)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.bar.over>i{background:var(--bad)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;white-space:nowrap;font-size:.9rem}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{color:#06201c}}
+input[type=search],input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:0}
+.item{display:flex;gap:12px;align-items:center;padding:12px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;cursor:pointer}
+.thumb{width:48px;height:48px;border-radius:12px;background:var(--brand-l);display:grid;place-items:center;font-size:1.4rem;flex:none;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:700;white-space:nowrap}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:99px}
+.badge.open{background:var(--warn-l);color:var(--warn)}
+.badge.done{background:var(--ok-l);color:var(--ok)}
+.badge.sync{background:var(--line);color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.btn{color:#06201c}}
+.btn.sec{background:var(--brand-l);color:var(--brand-d)}
+@media (prefers-color-scheme:dark){.btn.sec{color:var(--brand)}}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn.link{background:none;color:var(--brand);padding:6px 0;font-weight:500}
+.btn.sm{padding:7px 12px;font-size:.85rem;border-radius:10px}
+.btn.block{width:100%}
+.fab{position:fixed;right:max(18px,calc(50% - 302px));bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:2rem;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:6}
+@media (prefers-color-scheme:dark){.fab{color:#06201c}}
+dialog{border:0;padding:0;background:transparent;width:100%;max-width:640px;margin:auto auto 0;max-height:94vh;color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.sheet{background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:94vh;overflow-y:auto}
+.sheet h2{margin:0 0 12px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:12px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-prev{margin-top:8px}
+.photo-prev img{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:var(--card)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}
+.kv span:first-child{color:var(--muted)}
+.cat-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:8px 0;font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:2000;max-width:90vw}
+.banner{background:var(--warn-l);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:.85rem;margin-bottom:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:5px}
+.dot.off{background:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.tabs{display:flex;background:var(--card);border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.tabs button.on{color:#06201c}}
+.welcome{padding-top:calc(40px + env(safe-area-inset-top))}
+.welcome h1{margin:0 0 4px}
+code{background:var(--brand-l);padding:2px 6px;border-radius:6px;font-size:.85em;word-break:break-all}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="sheet"></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+/* =====================================================================
+   Renovation Tracker – Supabase + GitHub Pages
+   Auth: email + password   |   Data: Postgres (RLS)   |   Photos: private Storage bucket
+   ===================================================================== */
+const CATS = {
+  "Materials":"🧱","Labour / contractor":"👷","Kitchen":"🍳","Bathroom":"🛁","Flooring":"🪵",
+  "Paint & wallpaper":"🎨","Electrical":"💡","Plumbing":"🚰","Windows & doors":"🚪",
+  "Furniture":"🛋️","Tools":"🔧","Permits & fees":"📄","Other":"📦"
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"});
+const money = n => eur.format(+n || 0);
+const fdate = d => d ? new Date(d+"T12:00:00").toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"}) : "";
+const today = () => { const d=new Date(); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const norm = s => String(s||"").trim().toLowerCase();
+const parseAmt = s => { s=String(s).trim().replace(/\s|€/g,""); if(s.includes(",")) s=s.replace(/\./g,"").replace(",","."); const n=parseFloat(s); return isFinite(n)?Math.round(n*100)/100:NaN; };
+const isNet = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(e?.message||e||""));
+
+const LS_PROJ="reno_active_project", LS_JOIN="reno_pending_join", LS_QUEUE="reno_queue_v2", LS_CACHE="reno_cache_v2";
+const S = { sb:null, user:null, memberships:[], pid:null, project:null, members:[], expenses:[], queue:[],
+            urls:new Map(), filter:"all", q:"", online:navigator.onLine, stale:false, chan:null, loading:false };
+
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3200); }
+const jget=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } };
+const jset=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } };
+
+/* ---------------- derived ---------------- */
+const isOwner = () => !!S.project && S.project.owner_id===S.user.id;
+const nameOf = id => S.members.find(m=>m.user_id===id)?.display_name || "Unknown";
+const myName = () => nameOf(S.user.id);
+const needsRepay = e => !!S.project && e.paid_by!==S.project.owner_id;
+const allExpenses = () => [...S.expenses, ...S.queue.filter(q=>q.project_id===S.pid).map(q=>({...q,_pending:true,repaid:false}))];
+const inviteLink = () => `${location.origin}${location.pathname}?join=${S.project.invite_code}`;
+
+/* ---------------- images ---------------- */
+function resizeImage(file,max=1400,q=.75){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const r=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas"); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",q));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Could not read image"));};
+    img.src=url;
+  });
+}
+async function refreshUrls(){
+  const now=Date.now();
+  const need=[...new Set(S.expenses.map(e=>e.receipt_path).filter(Boolean))].filter(p=>!(S.urls.get(p)?.exp>now+60000));
+  if(!need.length) return;
+  const {data}=await S.sb.storage.from("receipts").createSignedUrls(need,3600);
+  (data||[]).forEach(d=>{ if(d.signedUrl) S.urls.set(d.path,{url:d.signedUrl,exp:now+3600000}); });
+}
+const photoOf = e => e._pending ? e._photo : (e.receipt_path ? S.urls.get(e.receipt_path)?.url : null);
+
+/* ---------------- boot ---------------- */
+async function boot(){
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const cfg=window.APP_CONFIG||{};
+  if(!cfg.SUPABASE_URL || /PASTE/i.test(cfg.SUPABASE_URL) || !cfg.SUPABASE_ANON_KEY || /PASTE/i.test(cfg.SUPABASE_ANON_KEY)){
+    $("#app").innerHTML=`<div class="welcome"><h1>🏠 Renovation Tracker</h1><div class="banner">Not configured yet. Open <code>config.js</code> and fill in your Supabase project URL and anon key (see SETUP.md, step 2).</div></div>`;
+    return;
+  }
+  const m=new URLSearchParams(location.search).get("join");
+  if(m){ localStorage.setItem(LS_JOIN,m.trim()); history.replaceState(null,"",location.pathname); }
+
+  S.sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  S.queue=jget(LS_QUEUE,[]);
+
+  addEventListener("online",()=>{S.online=true; flushQueue().then(()=>S.pid&&loadAll()); render();});
+  addEventListener("offline",()=>{S.online=false; render();});
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden && S.pid){ flushQueue().then(()=>loadAll()); } });
+
+  S.sb.auth.onAuthStateChange((event,session)=>{
+    setTimeout(()=>{
+      if(event==="PASSWORD_RECOVERY") return renderNewPassword();
+      if(event==="SIGNED_OUT"){ S.user=null; S.pid=null; S.project=null; if(S.chan) S.sb.removeChannel(S.chan); S.chan=null; return renderAuth(); }
+      if(session?.user && S.user?.id!==session.user.id) startSession(session.user);
+    },0);
+  });
+
+  const {data:{session}}=await S.sb.auth.getSession();
+  if(session?.user){ if(!S.user) await startSession(session.user); }
+  else if(!S.user) renderAuth(localStorage.getItem(LS_JOIN)?"up":"in");
+}
+
+async function startSession(user){
+  S.user=user;
+  const {data,error}=await S.sb.from("members").select("project_id,display_name,role,projects(id,name)").eq("user_id",user.id);
+  if(error){
+    const c=jget(LS_CACHE,null);
+    if(c && isNet(error) && c.user===user.id){ S.memberships=c.memberships; S.stale=true; }
+    else { toast(error.message); return renderAuth(); }
+  } else S.memberships=data;
+  if(localStorage.getItem(LS_JOIN)) return renderOnboarding("join");
+  if(!S.memberships.length) return renderOnboarding("create");
+  const saved=localStorage.getItem(LS_PROJ);
+  S.pid=S.memberships.find(m=>m.project_id===saved)?.project_id || S.memberships[0].project_id;
+  localStorage.setItem(LS_PROJ,S.pid);
+  await loadAll(); subscribe(); flushQueue();
+}
+
+/* ---------------- data ---------------- */
+async function loadAll(){
+  if(!S.pid || S.loading) return; S.loading=true;
+  try{
+    const [p,m,e]=await Promise.all([
+      S.sb.from("projects").select("*").eq("id",S.pid).single(),
+      S.sb.from("members").select("user_id,display_name,role").eq("project_id",S.pid),
+      S.sb.from("expenses").select("*").eq("project_id",S.pid).order("expense_date",{ascending:false}).order("created_at",{ascending:false})
+    ]);
+    const err=p.error||m.error||e.error;
+    if(err) throw err;
+    S.project=p.data; S.members=m.data; S.expenses=e.data; S.stale=false;
+    jset(LS_CACHE,{user:S.user.id,pid:S.pid,project:S.project,members:S.members,expenses:S.expenses,memberships:S.memberships});
+    await refreshUrls();
+  }catch(err){
+    if(isNet(err)){
+      const c=jget(LS_CACHE,null);
+      if(c && c.pid===S.pid && c.user===S.user.id){ S.project=c.project; S.members=c.members; S.expenses=c.expenses; S.stale=true; }
+    } else toast("Could not load: "+(err.message||err));
+  }
+  S.loading=false; render();
+}
+
+function subscribe(){
+  if(S.chan) S.sb.removeChannel(S.chan);
+  let t; const re=()=>{ clearTimeout(t); t=setTimeout(loadAll,300); };
+  S.chan=S.sb.channel("proj-"+S.pid)
+    .on("postgres_changes",{event:"*",schema:"public",table:"expenses",filter:`project_id=eq.${S.pid}`},re)
+    .on("postgres_changes",{event:"*",schema:"public",table:"members",filter:`project_id=eq.${S.pid}`},re)
+    .subscribe();
+}
+
+async function sendExpense(row,photo){
+  let path=row.receipt_path||null;
+  if(photo){
+    const blob=await (await fetch(photo)).blob();
+    path=`${row.project_id}/${row.id}-${Date.now()}.jpg`;
+    const {error}=await S.sb.storage.from("receipts").upload(path,blob,{contentType:"image/jpeg",upsert:true});
+    if(error) throw error;
+  }
+  const {error}=await S.sb.from("expenses").insert({...row,receipt_path:path});
+  if(error && error.code!=="23505") throw error;     // 23505 = already inserted by an earlier attempt
+}
+
+async function addExpense(row,photo){
+  row.id=crypto.randomUUID(); row.project_id=S.pid; row.added_by=S.user.id;
+  try{
+    if(!navigator.onLine) throw new Error("offline");
+    await sendExpense(row,photo); toast("Expense added"); await loadAll();
+  }catch(e){
+    if(isNet(e)){
+      S.queue.push({...row,_photo:photo||null});
+      if(!jset(LS_QUEUE,S.queue)){ S.queue.pop(); toast("Offline and storage is full – try again online"); return; }
+      toast("Offline – saved on this phone, will sync automatically"); render();
+    } else toast(e.message||String(e));
+  }
+}
+
+let flushing=false;
+async function flushQueue(){
+  if(flushing || !S.queue.length || !navigator.onLine || !S.user) return; flushing=true;
+  let sent=0;
+  for(const q of [...S.queue]){
+    try{
+      const {_photo,...row}=q; await sendExpense(row,_photo);
+      S.queue=S.queue.filter(x=>x.id!==q.id); jset(LS_QUEUE,S.queue); sent++;
+    }catch(e){ if(isNet(e)) break; toast("Sync failed: "+(e.message||e)); break; }
+  }
+  flushing=false;
+  if(sent){ toast(`${sent} offline expense${sent>1?"s":""} synced`); loadAll(); }
+}
+
+async function run(p,okMsg){
+  const {error}=await p;
+  if(error){ toast(isNet(error)?"You're offline – try again when connected":error.message); return false; }
+  if(okMsg) toast(okMsg); await loadAll(); return true;
+}
+const setRepaid=(id,val)=>run(S.sb.from("expenses").update({repaid:val}).eq("id",id),val?"Marked as paid back":"Marked as open again");
+
+/* ---------------- auth / onboarding screens ---------------- */
+function renderAuth(mode="in"){
+  S.user=null;
+  $("#app").innerHTML=`
+  <div class="welcome">
+    <h1>🏠 Renovation Tracker</h1>
+    <p class="muted">${localStorage.getItem(LS_JOIN)?"You've been invited to a renovation project. Create an account (or sign in) to join.":"Track renovation expenses together. Family adds receipts; you mark them as paid back."}</p>
+    <div class="tabs"><button data-m="in" class="${mode==="in"?"on":""}">Sign in</button><button data-m="up" class="${mode==="up"?"on":""}">Create account</button></div>
+    <form class="card" id="a-form">
+      <label>Email</label><input type="email" id="a-email" autocomplete="email" required>
+      <label>Password</label><input type="password" id="a-pw" autocomplete="${mode==="up"?"new-password":"current-password"}" minlength="6" required>
+      ${mode==="up"?`<div class="small muted" style="margin-top:4px">At least 6 characters.</div>`:""}
+      <button class="btn block" id="a-go" style="margin-top:16px">${mode==="up"?"Create account":"Sign in"}</button>
+      ${mode==="in"?`<div style="text-align:center;margin-top:8px"><button type="button" class="btn link" id="a-forgot">Forgot password?</button></div>`:""}
+    </form>
+  </div>`;
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>renderAuth(b.dataset.m));
+  $("#a-forgot")?.addEventListener("click",async()=>{
+    const email=$("#a-email").value.trim(); if(!email) return toast("Enter your email first");
+    const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    toast(error?error.message:"Reset link sent – check your email");
+  });
+  $("#a-form").onsubmit=async ev=>{
+    ev.preventDefault(); const email=$("#a-email").value.trim(), password=$("#a-pw").value; const btn=$("#a-go"); btn.disabled=true;
+    const res= mode==="up" ? await S.sb.auth.signUp({email,password}) : await S.sb.auth.signInWithPassword({email,password});
+    btn.disabled=false;
+    if(res.error) return toast(res.error.message);
+    if(mode==="up" && !res.data.session) return toast("Account created – confirm via the email we sent, then sign in");
+    // onAuthStateChange continues the flow
+  };
+}
+
+function renderNewPassword(){
+  $("#app").innerHTML=`<div class="welcome"><h1>Choose a new password</h1>
+    <form class="card" id="np-form"><label>New password</label><input type="password" id="np-pw" minlength="6" autocomplete="new-password" required>
+    <button class="btn block" style="margin-top:16px">Save password</button></form></div>`;
+  $("#np-form").onsubmit=async ev=>{ ev.preventDefault();
+    const {error}=await S.sb.auth.updateUser({password:$("#np-pw").value});
+    if(error) return toast(error.message);
+    toast("Password updated"); const {data:{session}}=await S.sb.auth.getSession(); S.user=null; if(session) startSession(session.user); };
+}
+
+function renderOnboarding(tab){
+  const code=localStorage.getItem(LS_JOIN)||"";
+  $("#app").innerHTML=`
+  <div class="welcome">
+    <h1>🏠 Welcome</h1>
+    <p class="muted">Signed in as ${esc(S.user.email||"")}. ${tab==="join"?"Join the family project:":"Set up your renovation project:"}</p>
+    <div class="tabs"><button data-t="create" class="${tab==="create"?"on":""}">New project</button><button data-t="join" class="${tab==="join"?"on":""}">Join with code</button></div>
+    <form class="card" id="o-form">
+      <label>Your name (shown on expenses)</label><input type="text" id="o-name" autocomplete="given-name" placeholder="e.g. Liza" required>
+      ${tab==="create"?`
+        <label>Project name</label><input type="text" id="o-proj" placeholder="e.g. Kitchen & bathroom renovation">
+        <label>Total budget in € (optional)</label><input type="text" id="o-budget" inputmode="decimal" placeholder="25000">
+        <p class="small muted">You become the owner: only you can mark expenses as paid back.</p>`
+      :`
+        <label>Invite code</label><input type="text" id="o-code" value="${esc(code)}" autocapitalize="off" autocomplete="off" placeholder="Paste code or open the invite link" required>`}
+      <button class="btn block" id="o-go" style="margin-top:16px">${tab==="create"?"Create project":"Join project"}</button>
+    </form>
+    <div style="text-align:center"><button class="btn link" id="o-out">Sign out</button></div>
+  </div>`;
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>renderOnboarding(b.dataset.t));
+  $("#o-out").onclick=()=>S.sb.auth.signOut();
+  $("#o-form").onsubmit=async ev=>{
+    ev.preventDefault(); const name=$("#o-name").value.trim(); if(!name) return toast("Please enter your name");
+    $("#o-go").disabled=true; let r;
+    if(tab==="create"){ const b=parseAmt($("#o-budget").value);
+      r=await S.sb.rpc("create_project",{p_name:$("#o-proj").value.trim(),p_budget:isFinite(b)?b:0,p_display_name:name}); }
+    else r=await S.sb.rpc("join_project",{p_code:$("#o-code").value.trim().replace(/.*join=/,""),p_display_name:name});
+    if(r.error){ $("#o-go").disabled=false; if(/invalid invite/i.test(r.error.message)) localStorage.removeItem(LS_JOIN); return toast(r.error.message); }
+    localStorage.removeItem(LS_JOIN); localStorage.setItem(LS_PROJ,r.data);
+    startSession(S.user);
+  };
+}
+
+/* ---------------- main render ---------------- */
+function totals(list){
+  const total=list.reduce((a,e)=>a+(+e.amount||0),0);
+  const open=list.filter(e=>needsRepay(e)&&!e.repaid);
+  const owed={}; open.forEach(e=>owed[e.paid_by]=(owed[e.paid_by]||0)+(+e.amount||0));
+  const byCat={}; list.forEach(e=>byCat[e.category]=(byCat[e.category]||0)+(+e.amount||0));
+  return {total,open,openSum:open.reduce((a,e)=>a+(+e.amount||0),0),owed,byCat};
+}
+
+function render(){
+  if(!S.user || !S.pid) return;
+  if(!S.project){ $("#app").innerHTML=`<div class="empty">Loading project…</div>`; return; }
+  const all=allExpenses(), T=totals(all), budget=+S.project.budget||0, pct=budget?Math.min(100,T.total/budget*100):0;
+  let list=[...all].sort((a,b)=>(b.expense_date||"").localeCompare(a.expense_date||"")||(b.created_at||"z").localeCompare(a.created_at||"z"));
+  const nOpen=T.open.length, nDone=all.filter(e=>needsRepay(e)&&e.repaid).length;
+  if(S.filter==="open") list=list.filter(e=>needsRepay(e)&&!e.repaid);
+  if(S.filter==="done") list=list.filter(e=>needsRepay(e)&&e.repaid);
+  if(S.q){ const q=norm(S.q); list=list.filter(e=>[e.description,e.category,nameOf(e.paid_by),e.note].some(x=>norm(x).includes(q))); }
+  const owner=isOwner();
+  const status=!S.online?"Offline":(S.stale?"Showing saved data":(S.queue.length?`${S.queue.length} waiting to sync`:"Synced"));
+
+  $("#app").innerHTML=`
+  <header class="top">
+    <h1>${esc(S.project.name)}<small><span class="dot ${S.online&&!S.stale?"":"off"}"></span>${status} · ${esc(myName())}${owner?" (owner)":""}</small></h1>
+    <button class="icon-btn" id="b-share" title="Invite family">👪</button>
+    <button class="icon-btn" id="b-set" title="Settings">⚙️</button>
+  </header>
+  <div class="grid">
+    <div class="stat"><div class="l">Total spent</div><div class="v">${money(T.total)}</div></div>
+    <div class="stat ${T.openSum?"warn":""}"><div class="l">To pay back</div><div class="v">${money(T.openSum)}</div></div>
+  </div>
+  ${budget?`<div class="card"><div class="row"><b class="sp">Budget</b><span class="${T.total>budget?"":"muted"}" ${T.total>budget?'style="color:var(--bad)"':""}>${money(T.total)} / ${money(budget)}</span></div>
+    <div class="bar ${T.total>budget?"over":""}"><i style="width:${pct}%"></i></div>
+    <div class="small muted" style="margin-top:6px">${T.total>budget?`Over budget by ${money(T.total-budget)}`:`${money(budget-T.total)} remaining`}</div></div>`:""}
+  ${Object.keys(T.owed).length?`<div class="card"><b>Outstanding per person</b>${Object.entries(T.owed).map(([p,v])=>`
+    <div class="row" style="margin-top:8px"><span class="sp">${esc(nameOf(p))}</span><b>${money(v)}</b>
+    ${owner?`<button class="btn sm sec" data-payall="${esc(p)}">Mark all paid back</button>`:""}</div>`).join("")}</div>`:""}
+  <div class="chips">
+    <button class="chip ${S.filter==="all"?"on":""}" data-f="all">All (${all.length})</button>
+    <button class="chip ${S.filter==="open"?"on":""}" data-f="open">To pay back (${nOpen})</button>
+    <button class="chip ${S.filter==="done"?"on":""}" data-f="done">Paid back (${nDone})</button>
+  </div>
+  <input type="search" id="q" placeholder="Search expenses…" value="${esc(S.q)}" style="margin-bottom:12px">
+  <div id="list">${list.length?list.map(e=>itemHtml(e,owner)).join(""):`<div class="empty">${all.length?"No expenses match.":"No expenses yet.<br>Tap + to add the first one."}</div>`}</div>
+  ${Object.keys(T.byCat).length?`<div class="card"><b>By category</b>${Object.entries(T.byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`
+    <div class="cat-row"><span>${CATS[c]||"📦"}</span><div><div class="small">${esc(c)}</div><div class="bar" style="margin-top:3px"><i style="width:${T.total?v/T.total*100:0}%"></i></div></div><b>${money(v)}</b></div>`).join("")}</div>`:""}
+  <button class="fab" id="b-add" aria-label="Add expense">+</button>`;
+
+  $("#b-add").onclick=()=>openForm();
+  $("#b-set").onclick=openSettings;
+  $("#b-share").onclick=openShare;
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;render();});
+  const q=$("#q"); q.oninput=()=>{S.q=q.value; const pos=q.selectionStart; render(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos);};
+  document.querySelectorAll("[data-id]").forEach(el=>el.onclick=ev=>{ if(ev.target.closest("[data-pay]")) return; openDetail(el.dataset.id); });
+  document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=ev=>{ev.stopPropagation(); setRepaid(b.dataset.pay,true);});
+  document.querySelectorAll("[data-payall]").forEach(b=>b.onclick=async()=>{
+    if(!confirm(`Mark all open expenses of ${nameOf(b.dataset.payall)} as paid back?`)) return;
+    run(S.sb.from("expenses").update({repaid:true}).eq("project_id",S.pid).eq("paid_by",b.dataset.payall).eq("repaid",false),"Marked as paid back");
+  });
+}
+
+function itemHtml(e,owner){
+  const st=e._pending?`<span class="badge sync">⏳ Waiting to sync</span>`:(needsRepay(e)?(e.repaid?`<span class="badge done">Paid back</span>`:`<span class="badge open">To pay back</span>`):"");
+  const ph=photoOf(e);
+  return `<div class="item" data-id="${esc(e.id)}">
+    <div class="thumb">${ph?`<img src="${esc(ph)}" alt="" loading="lazy">`:(CATS[e.category]||"📦")}</div>
+    <div class="sp"><div class="t">${esc(e.description)}</div>
+      <div class="small muted">${fdate(e.expense_date)} · ${esc(e.category)} · ${esc(nameOf(e.paid_by))}</div>
+      ${st?`<div style="margin-top:4px">${st}${owner&&!e._pending&&needsRepay(e)&&!e.repaid?` <button class="btn sm sec" data-pay="${esc(e.id)}" style="margin-left:6px">Paid back ✓</button>`:""}</div>`:""}</div>
+    <div class="amt">${money(e.amount)}</div></div>`;
+}
+
+/* ---------------- sheets ---------------- */
+function openSheet(html){ const d=$("#sheet"); d.innerHTML=`<div class="sheet">${html}</div>`; if(!d.open) d.showModal(); return d; }
+const closeSheet=()=>$("#sheet").close();
+$("#sheet").addEventListener("click",e=>{ if(e.target.id==="sheet") closeSheet(); });
+
+function openForm(id){
+  const ex=id?S.expenses.find(e=>e.id===id):null;
+  let photo=null, removeOld=false;      // photo = new data URL chosen in this form
+  const cur=ex?.receipt_path?S.urls.get(ex.receipt_path)?.url:null;
+  const d=openSheet(`
+    <h2><span class="sp">${ex?"Edit expense":"New expense"}</span><button class="icon-btn" data-close type="button">✕</button></h2>
+    <label>What was it?</label><input type="text" id="f-desc" placeholder="e.g. Tiles from Karwei" value="${esc(ex?.description||"")}">
+    <div class="two"><div><label>Amount (€)</label><input type="text" id="f-amt" inputmode="decimal" placeholder="0,00" value="${ex?String(ex.amount).replace(".",","):""}"></div>
+    <div><label>Date</label><input type="date" id="f-date" value="${ex?.expense_date||today()}"></div></div>
+    <label>Category</label><select id="f-cat">${Object.keys(CATS).map(c=>`<option ${((ex?.category)||"Materials")===c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+    <label>Paid by</label><select id="f-by">${S.members.map(m=>`<option value="${esc(m.user_id)}" ${(ex?.paid_by||S.user.id)===m.user_id?"selected":""}>${esc(m.display_name)}${m.user_id===S.user.id?" (me)":""}</option>`).join("")}</select>
+    <div class="small muted" id="f-hint" style="margin-top:4px"></div>
+    <label>Notes (optional)</label><textarea id="f-note" rows="2">${esc(ex?.note||"")}</textarea>
+    <label>Receipt photo</label>
+    <div class="row"><button class="btn sec sp" id="f-photo" type="button">📷 ${cur?"Replace photo":"Add receipt photo"}</button>${cur?`<button class="btn danger" id="f-rm" type="button">Remove</button>`:""}</div>
+    <div class="photo-prev" id="f-prev">${cur?`<img src="${esc(cur)}" alt="Receipt">`:""}</div>
+    <button class="btn block" id="f-save" style="margin-top:18px">${ex?"Save changes":"Add expense"}</button>`);
+  d.querySelector("[data-close]").onclick=closeSheet;
+  const hint=()=>{ const by=$("#f-by").value; $("#f-hint").textContent= by===S.project.owner_id?`Paid by the owner – nothing to pay back.`:`💶 ${nameOf(S.project.owner_id)} will need to pay this back to ${nameOf(by)}.`; };
+  $("#f-by").onchange=hint; hint();
+  const fi=$("#file");
+  $("#f-photo").onclick=()=>{ fi.value=""; fi.click(); };
+  fi.onchange=async()=>{ const f=fi.files[0]; if(!f) return;
+    try{ photo=await resizeImage(f); removeOld=true; $("#f-prev").innerHTML=`<img src="${photo}" alt="Receipt">`; $("#f-photo").textContent="📷 Replace photo"; }catch(e){toast(e.message);} };
+  $("#f-rm")?.addEventListener("click",()=>{photo=null;removeOld=true;$("#f-prev").innerHTML="";});
+  $("#f-save").onclick=async()=>{
+    const description=$("#f-desc").value.trim(), amount=parseAmt($("#f-amt").value);
+    if(!description) return toast("Add a description");
+    if(!isFinite(amount)||amount<=0) return toast("Enter a valid amount");
+    const data={description,amount,expense_date:$("#f-date").value||today(),category:$("#f-cat").value,paid_by:$("#f-by").value,note:$("#f-note").value.trim()||null};
+    const btn=$("#f-save"); btn.disabled=true;
+    if(!ex){ closeSheet(); await addExpense(data,photo); return; }
+    try{
+      if(removeOld){
+        if(photo){ const blob=await (await fetch(photo)).blob(); const path=`${S.pid}/${ex.id}-${Date.now()}.jpg`;
+          const up=await S.sb.storage.from("receipts").upload(path,blob,{contentType:"image/jpeg"}); if(up.error) throw up.error; data.receipt_path=path; }
+        else data.receipt_path=null;
+      }
+      const {error}=await S.sb.from("expenses").update(data).eq("id",ex.id); if(error) throw error;
+      if(removeOld && ex.receipt_path) S.sb.storage.from("receipts").remove([ex.receipt_path]);
+      closeSheet(); toast("Saved"); loadAll();
+    }catch(e){ btn.disabled=false; toast(isNet(e)?"You're offline – editing needs a connection":(e.message||String(e))); }
+  };
+}
+
+function openDetail(id){
+  const pend=S.queue.find(q=>q.id===id);
+  const e=pend?{...pend,_pending:true}:S.expenses.find(x=>x.id===id); if(!e) return;
+  const owner=isOwner(), canEdit=!e._pending && (owner || (e.added_by===S.user.id && !e.repaid));
+  const ph=photoOf(e), nr=needsRepay(e);
+  const d=openSheet(`
+    <h2><span class="sp">${esc(e.description)}</span><button class="icon-btn" data-close type="button">✕</button></h2>
+    <div class="card" style="text-align:center"><div style="font-size:1.8rem;font-weight:700">${money(e.amount)}</div>
+      ${e._pending?`<span class="badge sync">⏳ Waiting to sync</span>`:(nr?(e.repaid?`<span class="badge done">Paid back${e.repaid_at?" · "+new Date(e.repaid_at).toLocaleDateString("nl-NL"):""}</span>`:`<span class="badge open">To pay back to ${esc(nameOf(e.paid_by))}</span>`):`<span class="small muted">Paid by owner</span>`)}</div>
+    ${ph?`<div class="card"><img src="${esc(ph)}" alt="Receipt" style="width:100%;border-radius:10px"></div>`:""}
+    <div class="card">
+      <div class="kv"><span>Date</span><span>${fdate(e.expense_date)}</span></div>
+      <div class="kv"><span>Category</span><span>${CATS[e.category]||""} ${esc(e.category)}</span></div>
+      <div class="kv"><span>Paid by</span><span>${esc(nameOf(e.paid_by))}</span></div>
+      <div class="kv"><span>Added by</span><span>${esc(nameOf(e.added_by))}</span></div>
+      ${e.note?`<div class="kv"><span>Notes</span><span style="text-align:right">${esc(e.note)}</span></div>`:""}
+    </div>
+    ${owner&&nr&&!e._pending?`<button class="btn block" id="d-pay">${e.repaid?"Undo: mark as not paid back":"✓ Mark as paid back"}</button>`:""}
+    ${canEdit?`<div class="row" style="margin-top:10px"><button class="btn sec sp" id="d-edit">Edit</button><button class="btn danger sp" id="d-del">Delete</button></div>`:""}
+    ${e._pending?`<button class="btn danger block" id="d-dq">Discard (not yet synced)</button>`:""}`);
+  d.querySelector("[data-close]").onclick=closeSheet;
+  $("#d-pay")?.addEventListener("click",()=>{ setRepaid(e.id,!e.repaid); closeSheet(); });
+  $("#d-edit")?.addEventListener("click",()=>openForm(e.id));
+  $("#d-del")?.addEventListener("click",async()=>{ if(!confirm("Delete this expense?")) return;
+    closeSheet(); const ok=await run(S.sb.from("expenses").delete().eq("id",e.id),"Deleted");
+    if(ok && e.receipt_path) S.sb.storage.from("receipts").remove([e.receipt_path]); });
+  $("#d-dq")?.addEventListener("click",()=>{ S.queue=S.queue.filter(q=>q.id!==e.id); jset(LS_QUEUE,S.queue); closeSheet(); render(); });
+}
+
+function openShare(){
+  const link=inviteLink();
+  const d=openSheet(`
+    <h2><span class="sp">Invite family</span><button class="icon-btn" data-close type="button">✕</button></h2>
+    <p class="muted">Send this link. They create an account, pick a name, and can start adding receipts.</p>
+    <div class="card"><code>${esc(link)}</code></div>
+    <button class="btn block" id="s-share">Share link</button>
+    <button class="btn sec block" id="s-copy" style="margin-top:10px">Copy link</button>
+    <p class="small muted">Or give them the invite code: <code>${esc(S.project.invite_code)}</code><br>Anyone with the link or code can join, so don't post it publicly.</p>`);
+  d.querySelector("[data-close]").onclick=closeSheet;
+  const copy=async()=>{ try{await navigator.clipboard.writeText(link);toast("Link copied");}catch{toast("Copy not available");} };
+  $("#s-share").onclick=()=>{ if(navigator.share) navigator.share({title:S.project.name,text:`Join our renovation tracker: ${S.project.name}`,url:link}).catch(()=>{}); else copy(); };
+  $("#s-copy").onclick=copy;
+}
+
+function openSettings(){
+  const owner=isOwner();
+  const d=openSheet(`
+    <h2><span class="sp">Settings</span><button class="icon-btn" data-close type="button">✕</button></h2>
+    <div class="card"><div class="kv"><span>Account</span><span style="text-align:right">${esc(S.user.email||"")}</span></div>
+      <div class="kv"><span>Name</span><span>${esc(myName())}${owner?" (owner)":""}</span></div>
+      <div class="kv"><span>Owner</span><span>${esc(nameOf(S.project.owner_id))}</span></div>
+      <div class="kv"><span>People</span><span style="text-align:right">${esc(S.members.map(m=>m.display_name).join(", "))}</span></div></div>
+    <label>Your display name</label><input type="text" id="s-myname" value="${esc(myName())}">
+    ${owner?`<label>Project name</label><input type="text" id="s-name" value="${esc(S.project.name)}">
+      <label>Total budget (€)</label><input type="text" id="s-budget" inputmode="decimal" value="${S.project.budget?String(S.project.budget).replace(".",","):""}">`:""}
+    <button class="btn block" id="s-save" style="margin-top:12px">Save</button>
+    ${S.memberships.length>1?`<label>Switch project</label><select id="s-switch">${S.memberships.map(m=>`<option value="${esc(m.project_id)}" ${m.project_id===S.pid?"selected":""}>${esc(m.projects?.name||m.project_id)}</option>`).join("")}</select>`:""}
+    <button class="btn sec block" id="s-csv" style="margin-top:12px">⬇️ Export to CSV (Excel)</button>
+    <button class="btn danger block" id="s-out" style="margin-top:12px">Sign out</button>`);
+  d.querySelector("[data-close]").onclick=closeSheet;
+  $("#s-save").onclick=async()=>{
+    const nm=$("#s-myname").value.trim();
+    if(nm && nm!==myName()){ const {error}=await S.sb.from("members").update({display_name:nm}).eq("project_id",S.pid).eq("user_id",S.user.id); if(error) return toast(error.message); }
+    if(owner){ const b=parseAmt($("#s-budget").value);
+      const {error}=await S.sb.from("projects").update({name:$("#s-name").value.trim()||S.project.name,budget:isFinite(b)?b:0}).eq("id",S.pid); if(error) return toast(error.message); }
+    closeSheet(); toast("Saved"); loadAll();
+  };
+  $("#s-switch")?.addEventListener("change",ev=>{ localStorage.setItem(LS_PROJ,ev.target.value); closeSheet(); startSession(S.user); });
+  $("#s-csv").onclick=exportCsv;
+  $("#s-out").onclick=async()=>{ closeSheet(); localStorage.removeItem(LS_CACHE); await S.sb.auth.signOut(); };
+}
+
+function exportCsv(){
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=[["Date","Description","Category","Amount","Paid by","Added by","Needs payback","Paid back","Paid back on","Notes"]];
+  [...S.expenses].sort((a,b)=>(a.expense_date||"").localeCompare(b.expense_date||"")).forEach(e=>rows.push([e.expense_date,e.description,e.category,String(e.amount).replace(".",","),nameOf(e.paid_by),nameOf(e.added_by),needsRepay(e)?"yes":"no",needsRepay(e)?(e.repaid?"yes":"no"):"",e.repaid_at?e.repaid_at.slice(0,10):"",e.note]));
+  const blob=new Blob(["\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`renovation-expenses-${today()}.csv`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+boot();
+</script>
+</body>
+</html>
